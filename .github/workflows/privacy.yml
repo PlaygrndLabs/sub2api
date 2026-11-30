@@ -1,0 +1,37 @@
+name: privacy
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Check commits and pull request text
+        env:
+          # One term per line; set as a repository secret so the list stays out of the repo.
+          # Not passed to pull requests from forks, which then get the date and trailer checks only.
+          PRIVACY_TERMS: ${{ secrets.PRIVACY_TERMS }}
+          PRIVACY_PR_TEXT: ${{ format('{0} {1}', github.event.pull_request.title, github.event.pull_request.body) }}
+          PRIVACY_DATES: ${{ github.event.pull_request.head.repo.full_name == github.repository && 'fail' || 'warn' }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "$PRIVACY_TERMS" ]; then
+            umask 077
+            printf '%s\n' "$PRIVACY_TERMS" > "$RUNNER_TEMP/privacy-terms"
+            export PRIVACY_TERMS_FILE="$RUNNER_TEMP/privacy-terms"
+          fi
+          unset PRIVACY_TERMS
+          node scripts/privacy-check.mjs "$BASE..$HEAD"
