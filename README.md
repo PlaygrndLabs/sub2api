@@ -1,6 +1,7 @@
 # sub2api: a Cloudflare-based LLM gateway and proxy server
 
 [![ci](https://github.com/PlaygrndLabs/sub2api/actions/workflows/ci.yml/badge.svg)](https://github.com/PlaygrndLabs/sub2api/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/PlaygrndLabs/sub2api)](https://github.com/PlaygrndLabs/sub2api/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) (CPA), deployed as a Cloudflare Worker in one click.** Turn your Claude, ChatGPT Codex, Gemini and Kimi subscriptions into your own private API, with no server left running.
@@ -73,9 +74,9 @@ A Durable Object in front of the container checks API keys and the dashboard pas
 
 ## Update
 
-The dashboard's corner shows your sub2api version. When a new one is out, press **Update now** there, then **Run workflow** on GitHub. The workflow copies the new files into your repository, keeps your Worker and bucket names, and Cloudflare redeploys from `main`. It replaces edits you made to sub2api's own files.
+The dashboard shows your sub2api version at the bottom left. When a new one is out, press **Update now** there, then **Run workflow** on GitHub. The workflow copies the new files into your repository, keeps your Worker and bucket names, and Cloudflare redeploys from `main`. It replaces edits you made to sub2api's own files.
 
-Or update by hand:
+Or update by hand, which copies made before v1.1.0 need once:
 
 ```bash
 git pull --no-rebase --allow-unrelated-histories -X theirs https://github.com/PlaygrndLabs/sub2api main
