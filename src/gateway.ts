@@ -3,6 +3,7 @@ import { classify } from "./routes.ts";
 import { SESSION_COOKIE, SESSION_SECONDS, issueSession, passwordMatches, readCookie, readSmallForm, sessionIsValid } from "../worker/src/session.ts";
 import { dashboardPage, hasManagementHeader, plainPageRequest, withManagementKey } from "../worker/src/dashboard-autologin.ts";
 import { loginPage, messagePage } from "../worker/src/pages.ts";
+import { updateNoticeScript } from "../worker/src/update-notice.ts";
 
 export type Forward = (request: Request) => Promise<Response>;
 
@@ -20,6 +21,8 @@ export interface GatewayConfig {
   readonly nowSeconds: () => number;
   readonly keyGuard: KeyGuard;
   readonly loginLimiter: LoginLimiter;
+  // The newest sub2api version on main (worker/src/version.ts), or null when unknown.
+  readonly latestVersion?: () => Promise<string | null>;
 }
 
 const MAX_LOGIN_BODY = 4096;
@@ -75,7 +78,8 @@ async function api(request: Request, url: URL, config: GatewayConfig, forward: F
 async function dashboard(request: Request, url: URL, config: GatewayConfig, forward: Forward): Promise<Response> {
   if (url.pathname === "/management.html") {
     if (request.method !== "GET" && request.method !== "HEAD") return notFound();
-    return dashboardPage(await forward(plainPageRequest(request)));
+    const [page, latest] = await Promise.all([forward(plainPageRequest(request)), config.latestVersion?.() ?? null]);
+    return dashboardPage(page, updateNoticeScript(latest, "container"));
   }
   if (!hasManagementHeader(request)) return Response.json({ error: "missing management key" }, { status: 401 });
   if (config.managementKey === "") return Response.json({ error: "The management key is not set up." }, { status: 503 });

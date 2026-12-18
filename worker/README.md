@@ -71,6 +71,17 @@ Keys and the login made with the first Workers-only release keep working: the ol
 
 The management API sits behind the sign-in cookie, so this install needs no management key: the dashboard gets a placeholder and the gateway checks the session instead. A `MANAGEMENT_KEY` secret left from an older setup is ignored.
 
+## Update
+
+The dashboard shows a note when a new sub2api version is out. A Deploy-button copy holds only this folder and redeploys when its `main` branch changes. To update:
+
+```bash
+git pull --no-rebase --allow-unrelated-histories -X subtree=worker -X theirs https://github.com/PlaygrndLabs/sub2api main
+git push
+```
+
+`-X theirs` takes the new version where git can't merge, so if you renamed the Worker, check `name` in `wrangler.jsonc` before you push. Logins and config survive updates. In a full clone, use the steps in the [main README](../README.md#update).
+
 ## Deploying from GitHub
 
 With `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set as repository secrets (the same ones the Container deploy uses), `.github/workflows/deploy-worker.yml` deploys this Worker whenever `worker/` changes on `main`, unless the account's Worker `sub2api` already runs the Container install. Add a gateway API key as the `SUB2API_WORKER_TEST_KEY` secret (the old name `SUB2API_FREE_TEST_KEY` still works) and each deploy also runs Claude Code through the gateway: one short prompt and one long streamed answer. To freeze the dashboard, set the `PANEL_VERSION` and `PANEL_SHA256` repository variables; each build log prints the SHA-256 of the dashboard it downloaded.

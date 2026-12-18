@@ -6,6 +6,7 @@ import type { RoutingTable } from "./providers.ts";
 import type { CooldownEvent } from "./routing.ts";
 import type { UsageRecord } from "./usage.ts";
 import { Vault } from "./vault.ts";
+import { LatestVersion } from "./version.ts";
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
@@ -13,6 +14,7 @@ const nowSeconds = () => Math.floor(Date.now() / 1000);
 // (SQLite-backed Durable Objects are part of the Workers Free plan).
 export class Store extends DurableObject<Env> implements Backend {
   private readonly account: Account;
+  private readonly latest = new LatestVersion((request) => fetch(request));
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -38,7 +40,7 @@ export class Store extends DurableObject<Env> implements Backend {
     return this.account.attemptAllowed(client);
   }
   manage(request: Request): Promise<Response> {
-    return handleManagement(request, this.account);
+    return handleManagement(request, this.account, () => this.latest.get());
   }
   routing(): Promise<RoutingTable> {
     return this.account.routing();

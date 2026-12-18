@@ -1,0 +1,49 @@
+name: release
+
+# A new version in package.json, merged to main, becomes tag v<version> and a GitHub release.
+# Installs compare their version with main's and show owners an update notice in the dashboard.
+on:
+  push:
+    branches: [main]
+    paths: [package.json, worker/package.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Only here, not in Deploy-button copies or forks.
+    if: github.repository == 'PlaygrndLabs/sub2api'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Tag and release a new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          worker=$(node -p "require('./worker/package.json').version")
+          if [ "$version" != "$worker" ]; then
+            echo "::error::package.json ($version) and worker/package.json ($worker) differ"
+            exit 1
+          fi
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::version $version is not a plain release number"
+            exit 1
+          fi
+          if gh api "repos/$REPO/git/ref/tags/v$version" >/dev/null 2>&1; then
+            echo "v$version is already released"
+            exit 0
+          fi
+          gh api "repos/$REPO/releases" -f tag_name="v$version" -f target_commitish="$SHA" -f name="v$version" -F generate_release_notes=true >/dev/null
+          echo "Released v$version"

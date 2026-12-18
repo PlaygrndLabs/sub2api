@@ -5,6 +5,7 @@ import { TOKEN_URL, type Fetcher } from "../src/claude-oauth.ts";
 import { configTag } from "../src/config.ts";
 import { handleManagement, MANAGEMENT_PREFIX } from "../src/management.ts";
 import { Vault, claudeFileData } from "../src/vault.ts";
+import { VERSION } from "../src/version.ts";
 import { memorySql } from "./sqlite.ts";
 
 const NOW = 1_800_000_000;
@@ -22,11 +23,23 @@ function saveLogin(vault: Vault, name: string, email = "me@example.com"): void {
   vault.saveCredentialFile(name, "claude", claudeFileData({ accessToken: `at-${name}`, refreshToken: `rt-${name}`, expiresAt: NOW + 3600, email }), NOW);
 }
 
+describe("server/latest-version", () => {
+  it("reports main's version, or a failed check when it is unknown", async () => {
+    const vault = new Vault(memorySql());
+    const account = new Account(vault, async () => new Response("unexpected", { status: 500 }), () => NOW);
+    const check = (latest: string | null) => handleManagement(new Request(`${ORIGIN}${MANAGEMENT_PREFIX}/server/latest-version`), account, async () => latest);
+    const found = await check("9.9.9");
+    expect(await found.json()).toEqual({ "latest-version": "9.9.9" });
+    expect(found.headers.get("x-cpa-version")).toBe(VERSION);
+    expect((await check(null)).status).toBe(502);
+  });
+});
+
 describe("config", () => {
   it("reads the whole tree, one path, and the raw YAML with the same ETag", async () => {
     const { call } = setup();
     const tree = await call("GET", "config");
-    expect(tree.headers.get("x-cpa-version")).toBe("sub2api");
+    expect(tree.headers.get("x-cpa-version")).toBe(VERSION);
     expect(await tree.json()).toMatchObject({ "config-version": 8, access: { "api-keys": [] } });
     expect(await (await call("GET", "config/routing/strategy")).json()).toBe("round-robin");
     expect((await call("GET", "config/nope")).status).toBe(404);
