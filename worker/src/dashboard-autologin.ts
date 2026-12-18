@@ -49,12 +49,14 @@ const SCRIPT = `(() => {
 
 const TAG = `<script>${SCRIPT}</script>`;
 
-// Puts the script first in <head>. Without a <head> the page is served unchanged.
-export function withAutoLogin(html: string): string {
+// Puts the script first in <head>, with any extra script (the update notice) after it. Without a
+// <head> the page is served unchanged.
+export function withAutoLogin(html: string, extra = ""): string {
   const match = /<head(\s[^>]*)?>/i.exec(html);
   if (match === null) return html;
   const end = match.index + match[0].length;
-  return `${html.slice(0, end)}${TAG}${html.slice(end)}`;
+  const tags = extra === "" ? TAG : `${TAG}<script>${extra}</script>`;
+  return `${html.slice(0, end)}${tags}${html.slice(end)}`;
 }
 
 // Asks for the whole, uncompressed page, so the script can be added.
@@ -66,7 +68,7 @@ export function plainPageRequest(request: Request): Request {
 
 // Adds the script to a full HTML page and serves it uncached and never framed: it is third-party
 // code that runs with the session. Anything else (an error, a compressed body) passes unchanged.
-export async function dashboardPage(response: Response): Promise<Response> {
+export async function dashboardPage(response: Response, extra = ""): Promise<Response> {
   const encoding = response.headers.get("content-encoding");
   const html = (response.headers.get("content-type") ?? "").includes("text/html");
   const rewrite = response.status === 200 && response.body !== null && html && (encoding === null || encoding === "identity");
@@ -79,6 +81,6 @@ export async function dashboardPage(response: Response): Promise<Response> {
   headers.set("x-frame-options", "DENY");
   headers.set("x-content-type-options", "nosniff");
   headers.set("referrer-policy", "same-origin");
-  const body = rewrite ? withAutoLogin(await response.text()) : response.body;
+  const body = rewrite ? withAutoLogin(await response.text(), extra) : response.body;
   return new Response(body, { status: response.status, statusText: response.statusText, headers });
 }

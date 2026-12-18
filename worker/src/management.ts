@@ -5,6 +5,7 @@ import { codexChannel, definition, definitionChannel, type Catalog } from "./mod
 import { apiKeyKey, apiKeyProvider, loginKey, storedKey, type UsageStats } from "./usage.ts";
 import type { Cooldown } from "./routing.ts";
 import type { CredentialFile } from "./vault.ts";
+import { VERSION } from "./version.ts";
 import { serviceAccountOf, signingKey, validLocation, vertexFileData, vertexFileName } from "./vertex-auth.ts";
 
 // CPA's v8 management API (the subset the official dashboard uses), answered from the Durable
@@ -12,7 +13,8 @@ import { serviceAccountOf, signingKey, validLocation, vertexFileData, vertexFile
 // installs. The Worker has already checked the dashboard session and the management key.
 
 export const MANAGEMENT_PREFIX = "/v8/management";
-export const GATEWAY_VERSION = "sub2api";
+// The dashboard shows this as the server version and compares it with server/latest-version.
+export const GATEWAY_VERSION = VERSION;
 // CPA's provider names and their aliases.
 const OAUTH_ALIASES: Record<string, OAuthProvider> = { claude: "claude", anthropic: "claude", codex: "codex", openai: "codex", kimi: "kimi", "kimi-ai": "kimi" };
 
@@ -22,6 +24,11 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
 
 function failure(status: number, error: string, extra: Record<string, unknown> = {}): Response {
   return json({ error, ...extra }, status);
+}
+
+// Like CPA's handler: the newest release, or an error the dashboard shows as a failed check.
+function latestVersionRoute(latest: string | null): Response {
+  return latest === null ? failure(502, "failed to fetch latest version") : json({ "latest-version": latest });
 }
 
 async function readJson(request: Request): Promise<{ ok: true; value: unknown } | { ok: false }> {
@@ -422,7 +429,7 @@ async function oauthRoute(request: Request, url: URL, action: string, account: A
   }
 }
 
-export async function handleManagement(request: Request, account: Account): Promise<Response> {
+export async function handleManagement(request: Request, account: Account, latestVersion: () => Promise<string | null> = async () => null): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.slice(MANAGEMENT_PREFIX.length).replace(/^\/+|\/+$/g, "");
   const parts = path === "" ? [] : path.split("/").map(decodeURIComponent);
@@ -477,7 +484,7 @@ export async function handleManagement(request: Request, account: Account): Prom
       case "GET plugins/store":
         return json({ plugins: [] });
       case "GET server/latest-version":
-        return json({ "latest-version": GATEWAY_VERSION });
+        return latestVersionRoute(await latestVersion());
       case "POST routing/cooldown/reset":
         return resetCooldowns(request, account);
       default:

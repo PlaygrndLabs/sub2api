@@ -309,6 +309,22 @@ describe("handle", () => {
     expect(post.status).toBe(404);
   });
 
+  it("adds the update notice to the dashboard only when main is newer", async () => {
+    const page: Forward = async () => new Response("<html><head></head><body></body></html>", { headers: { "content-type": "text/html" } });
+    const open = async (latest: string | null) => (await handle(at("/management.html", { headers: { cookie: await sessionCookie() } }), { ...config, latestVersion: async () => latest }, page)).text();
+    expect(await open("999.0.0")).toContain('"next":"999.0.0"');
+    expect(await open("0.0.1")).not.toContain("sub2api-update-dismissed");
+    expect(await open(null)).not.toContain("sub2api-update-dismissed");
+  });
+
+  it("never looks up or shows the version before sign-in", async () => {
+    let lookups = 0;
+    const watching = { ...config, latestVersion: async () => (lookups++, "999.0.0") };
+    const { forward } = recorder();
+    for (const path of ["/", "/login", "/management.html"]) expect(await (await handle(at(path), watching, forward)).text()).not.toContain("999.0.0");
+    expect(lookups).toBe(0);
+  });
+
   it("restarts CPA once when it rejects the key, as after a changed secret", async () => {
     const rejected: Forward = async () => Response.json({ error: "invalid management key" }, { status: 401 });
     let restarts = 0;

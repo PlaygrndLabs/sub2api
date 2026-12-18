@@ -5,6 +5,7 @@ import { takeImport } from "./import-config.ts";
 import { KeyGuard } from "./key-guard.ts";
 import { managementKeyFor } from "./management-key.ts";
 import { handleS3 } from "./s3.ts";
+import { LatestVersion } from "../worker/src/version.ts";
 
 export const STATE_HOST = "r2.internal";
 export const STATE_BUCKET = "state";
@@ -19,6 +20,7 @@ export class Cpa extends Container<Env> {
   override defaultPort = 8317;
   override sleepAfter = "30m";
   private readonly keyGuard = new KeyGuard(nowSeconds);
+  private readonly latest = new LatestVersion((request) => fetch(request));
   private managementKey = "";
   private restartedAt = 0;
 
@@ -49,6 +51,7 @@ export class Cpa extends Container<Env> {
         nowSeconds,
         keyGuard: this.keyGuard,
         loginLimiter: this.env.LOGIN_LIMIT,
+        latestVersion: () => this.latest.get(),
       },
       (forwarded) => this.containerFetch(forwarded),
     );

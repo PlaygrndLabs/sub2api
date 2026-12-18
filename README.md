@@ -73,14 +73,14 @@ A Durable Object in front of the container checks API keys and the dashboard pas
 
 ## Update
 
-A Deploy-button copy redeploys when its `main` branch changes. To update:
+The dashboard shows a note when a new sub2api version is out. A Deploy-button copy redeploys when its `main` branch changes. To update:
 
 ```bash
-git pull https://github.com/PlaygrndLabs/sub2api main
+git pull --no-rebase --allow-unrelated-histories -X theirs https://github.com/PlaygrndLabs/sub2api main
 git push
 ```
 
-If git refuses unrelated histories, add `--allow-unrelated-histories` once. Logins and config survive updates.
+`-X theirs` takes the new version where git can't merge, so if you renamed the Worker or bucket, check `wrangler.jsonc` before you push. Logins and config survive updates.
 
 <details>
 <summary><b>Deploy with wrangler or GitHub Actions</b></summary>
@@ -108,6 +108,8 @@ sh test/container-smoke.sh  # needs Docker: runs CPA against the R2 shim
 ```
 
 To freeze CPA and the dashboard, set `CPA_VERSION`, `PANEL_VERSION` and `PANEL_SHA256` in `container/Dockerfile`.
+
+To release, raise `version` in `package.json` and `worker/package.json`. Merging that to `main` tags `v<version>`, and every install shows the update note.
 </details>
 
 ## Workers-only install (beta)

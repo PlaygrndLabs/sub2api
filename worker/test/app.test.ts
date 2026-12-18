@@ -620,6 +620,19 @@ describe("dashboard", () => {
     expect(panel.headers.get("x-frame-options")).toBe("DENY");
   });
 
+  it("shows signed-in owners an update notice when main is newer", async () => {
+    const { config } = await setup();
+    let lookups = 0;
+    const newer = { ...config, latestVersion: async () => (lookups++, "999.0.0") };
+    expect(await (await handle(at("/login"), newer)).text()).not.toContain("999.0.0");
+    expect(lookups).toBe(0);
+    const html = await (await handle(at("/management.html", { headers: { cookie: await cookie() } }), newer)).text();
+    expect(html).toContain('"next":"999.0.0"');
+    expect(html).toContain("/worker/README.md#update");
+    const same = await handle(at("/management.html", { headers: { cookie: await cookie() } }), { ...config, latestVersion: async () => null });
+    expect(await same.text()).not.toContain("sub2api-update-dismissed");
+  });
+
   it("refuses a sign-in body over the limit even without a Content-Length", async () => {
     const { config } = await setup();
     const big = new TextEncoder().encode(`password=${PASSWORD}&pad=${"a".repeat(8192)}`);
