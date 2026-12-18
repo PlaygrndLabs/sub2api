@@ -73,9 +73,9 @@ The management API sits behind the sign-in cookie, so this install needs no mana
 
 ## Update
 
-The dashboard's corner shows your sub2api version. When a new one is out, press **Update now** there, then **Run workflow** on GitHub, as in the [main README](https://github.com/PlaygrndLabs/sub2api#update).
+The dashboard shows your sub2api version at the bottom left. When a new one is out, press **Update now** there, then **Run workflow** on GitHub, as in the [main README](https://github.com/PlaygrndLabs/sub2api#update).
 
-A Deploy-button copy holds only this folder. To update it by hand:
+A Deploy-button copy holds only this folder. Copies made before v1.1.0 have no workflow yet. To update by hand:
 
 ```bash
 git pull --no-rebase --allow-unrelated-histories -X subtree=worker -X theirs https://github.com/PlaygrndLabs/sub2api main
