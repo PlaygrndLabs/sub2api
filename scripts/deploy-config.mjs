@@ -6,6 +6,7 @@
 // leaves wrangler.jsonc as it is.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { githubRepo } from "../worker/scripts/build-info.mjs";
 
 // Removes comments and trailing commas, which wrangler.jsonc may hold and JSON.parse rejects.
 export function stripJsonc(text) {
@@ -35,19 +36,21 @@ export function stripJsonc(text) {
 
 // Workers Builds sets WRANGLER_CI_OVERRIDE_NAME to the Worker it builds, and wrangler deploys under
 // that name even when the config says otherwise, so the container app follows it too.
-export function deployConfig(text, overrideName) {
+// SUB2API_REPO, when known, is the install's own GitHub repository, for the dashboard's update button.
+export function deployConfig(text, overrideName, repo) {
   const config = JSON.parse(stripJsonc(text));
   const name = overrideName || config.name;
   if (typeof name !== "string" || name === "") throw new Error("wrangler.jsonc has no Worker name");
   config.name = name;
   for (const container of config.containers ?? []) container.name = name;
+  if (repo) config.vars = { ...config.vars, SUB2API_REPO: repo };
   return config;
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const source = fileURLToPath(new URL("../wrangler.jsonc", import.meta.url));
   const target = fileURLToPath(new URL("../wrangler.deploy.json", import.meta.url));
-  const config = deployConfig(readFileSync(source, "utf8"), process.env.WRANGLER_CI_OVERRIDE_NAME);
+  const config = deployConfig(readFileSync(source, "utf8"), process.env.WRANGLER_CI_OVERRIDE_NAME, githubRepo());
   writeFileSync(target, `${JSON.stringify(config, null, 2)}\n`);
-  console.log(`Worker ${config.name}, container app ${config.name}`);
+  console.log(`Worker ${config.name}, container app ${config.name}, repository ${config.vars?.SUB2API_REPO ?? "unknown"}`);
 }

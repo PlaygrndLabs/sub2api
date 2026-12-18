@@ -73,7 +73,9 @@ A Durable Object in front of the container checks API keys and the dashboard pas
 
 ## Update
 
-The dashboard shows a note when a new sub2api version is out. A Deploy-button copy redeploys when its `main` branch changes. To update:
+The dashboard's corner shows your sub2api version. When a new one is out, press **Update now** there, then **Run workflow** on GitHub. The workflow copies the new files into your repository, keeps your Worker and bucket names, and Cloudflare redeploys from `main`. It replaces edits you made to sub2api's own files.
+
+Or update by hand:
 
 ```bash
 git pull --no-rebase --allow-unrelated-histories -X theirs https://github.com/PlaygrndLabs/sub2api main
@@ -109,7 +111,7 @@ sh test/container-smoke.sh  # needs Docker: runs CPA against the R2 shim
 
 To freeze CPA and the dashboard, set `CPA_VERSION`, `PANEL_VERSION` and `PANEL_SHA256` in `container/Dockerfile`.
 
-To release, raise `version` in `package.json` and `worker/package.json`. Merging that to `main` tags `v<version>`, and every install shows the update note.
+To release, raise `version` in `package.json` and `worker/package.json`. Merging that to `main` tags `v<version>`, and every install offers the update.
 </details>
 
 ## Workers-only install (beta)

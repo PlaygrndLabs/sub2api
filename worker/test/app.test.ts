@@ -629,8 +629,10 @@ describe("dashboard", () => {
     const html = await (await handle(at("/management.html", { headers: { cookie: await cookie() } }), newer)).text();
     expect(html).toContain('"next":"999.0.0"');
     expect(html).toContain("/worker/README.md#update");
+    const own = await handle(at("/management.html", { headers: { cookie: await cookie() } }), { ...newer, repo: async () => "someone/my-gateway" });
+    expect(await own.text()).toContain("https://github.com/someone/my-gateway/actions/workflows/update.yml");
     const same = await handle(at("/management.html", { headers: { cookie: await cookie() } }), { ...config, latestVersion: async () => null });
-    expect(await same.text()).not.toContain("sub2api-update-dismissed");
+    expect(await same.text()).toContain('"next":null');
   });
 
   it("refuses a sign-in body over the limit even without a Content-Length", async () => {

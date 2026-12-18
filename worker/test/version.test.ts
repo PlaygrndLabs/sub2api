@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import rootPackage from "../../package.json" with { type: "json" };
 import workerPackage from "../package.json" with { type: "json" };
-import { updateNoticeScript } from "../src/update-notice.ts";
-import { LATEST_URL, LatestVersion, VERSION, compareVersions, updateFor, validVersion } from "../src/version.ts";
+import { badgeLinks, versionBadgeScript } from "../src/version-badge.ts";
+import { LATEST_URL, LatestVersion, VERSION, compareVersions, updateFor, validRepo, validVersion } from "../src/version.ts";
 
 
 describe("version", () => {
@@ -83,19 +83,33 @@ describe("LatestVersion", () => {
   });
 });
 
-describe("updateNoticeScript", () => {
-  it("is empty unless main is newer", () => {
-    expect(updateNoticeScript(null, "container", "1.0.0")).toBe("");
-    expect(updateNoticeScript("1.0.0", "container", "1.0.0")).toBe("");
-    expect(updateNoticeScript("0.9.0", "worker", "1.0.0")).toBe("");
-    expect(updateNoticeScript("<b>", "worker", "1.0.0")).toBe("");
+describe("version badge", () => {
+  it("always shows the version and our GitHub, and the update only when main is newer", () => {
+    expect(badgeLinks(null, "container", null, "1.0.0")).toMatchObject({ current: "1.0.0", next: null, github: "https://github.com/PlaygrndLabs/sub2api" });
+    expect(badgeLinks("1.0.0", "container", null, "1.0.0")?.next).toBeNull();
+    expect(badgeLinks("0.9.0", "worker", null, "1.0.0")?.next).toBeNull();
+    expect(badgeLinks("1.1.0", "worker", null, "1.0.0")).toMatchObject({ next: "1.1.0", notes: "https://github.com/PlaygrndLabs/sub2api/releases/tag/v1.1.0" });
+    expect(versionBadgeScript(null, "container", null, "1.0.0")).toContain('"current":"1.0.0","next":null');
+    expect(versionBadgeScript("1.1.0", "container", null, "bad")).toBe("");
   });
 
-  it("names both versions and links each install to its own update steps", () => {
-    const container = updateNoticeScript("1.1.0", "container", "1.0.0");
-    expect(container).toContain('{"next":"1.1.0","current":"1.0.0","guide":"https://github.com/PlaygrndLabs/sub2api#update"}');
-    expect(container).toContain("textContent");
-    expect(container).not.toContain("innerHTML");
-    expect(updateNoticeScript("1.1.0", "worker", "1.0.0")).toContain("/worker/README.md#update");
+  it("sends Update now to the install's own update workflow, else to the written steps", () => {
+    expect(badgeLinks("1.1.0", "container", "someone/my-gateway", "1.0.0")?.update).toBe("https://github.com/someone/my-gateway/actions/workflows/update.yml");
+    expect(badgeLinks("1.1.0", "container", null, "1.0.0")?.update).toBe("https://github.com/PlaygrndLabs/sub2api#update");
+    expect(badgeLinks("1.1.0", "worker", null, "1.0.0")?.update).toContain("/worker/README.md#update");
+    expect(badgeLinks("1.1.0", "worker", "PlaygrndLabs/sub2api", "1.0.0")?.update).toContain("/worker/README.md#update");
+    expect(badgeLinks("1.1.0", "worker", "evil/x\"><script>", "1.0.0")?.update).toContain("/worker/README.md#update");
+  });
+
+  it("builds the badge from text nodes, never from markup", () => {
+    const script = versionBadgeScript("1.1.0", "container", "someone/my-gateway", "1.0.0");
+    expect(script).toContain("textContent");
+    expect(script).not.toContain("innerHTML");
+    expect(script).not.toContain("</");
+  });
+
+  it("accepts only GitHub owner/name pairs", () => {
+    for (const good of ["someone/my-gateway", "Some-Org/sub2api.fork", "a/b_c"]) expect(validRepo(good)).toBe(true);
+    for (const bad of ["someone", "a/b/c", "-x/y", "a/..", "a/b c", "a/<b>", null]) expect(validRepo(bad)).toBe(false);
   });
 });

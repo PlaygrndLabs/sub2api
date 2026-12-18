@@ -12,7 +12,7 @@ import { codexModelCatalog } from "./codex-models.ts";
 import { MANAGEMENT_PREFIX } from "./management.ts";
 import { CatalogCache, claudeModelList, geminiModel, geminiModelList, openaiModelList, servedModels } from "./models.ts";
 import { dashboardPage, hasManagementHeader } from "./dashboard-autologin.ts";
-import { updateNoticeScript } from "./update-notice.ts";
+import { versionBadgeScript } from "./version-badge.ts";
 import { loginPage, messagePage } from "./pages.ts";
 import { candidates, inDefaultFamily, NATIVE_FORMAT, splitModel, takesNatively, type Candidate, type Format, type LoginEntry, type RoutingTable } from "./providers.ts";
 import { CODEX_UPSTREAM, codexRequest, downstreamResponse, edgeBlocked, edgeBlockError, formatError, presentedKey, providerRequest, routeOf, upstreamRequest, UPSTREAM, type Route } from "./proxy.ts";
@@ -77,6 +77,8 @@ export interface AppConfig {
   readonly cache: EdgeCache;
   // The newest sub2api version on main (version.ts), or null when unknown.
   readonly latestVersion?: () => Promise<string | null>;
+  // The install's own GitHub repository (public/build-info.json), where "Update now" leads.
+  readonly repo?: () => Promise<string | null>;
   // Keeps the isolate alive for work after the response, such as sending usage records.
   readonly waitUntil?: (promise: Promise<unknown>) => void;
   readonly usageFlushMs?: number;
@@ -840,8 +842,8 @@ async function login(request: Request, config: AppConfig): Promise<Response> {
 
 // The dashboard is third-party HTML, served with the script that signs it in (dashboard-autologin.ts).
 async function panel(request: Request, config: AppConfig): Promise<Response> {
-  const [page, latest] = await Promise.all([config.panel(request), config.latestVersion?.() ?? null]);
-  return dashboardPage(page, updateNoticeScript(latest, "worker"));
+  const [page, latest, repo] = await Promise.all([config.panel(request), config.latestVersion?.() ?? null, config.repo?.() ?? null]);
+  return dashboardPage(page, versionBadgeScript(latest, "worker", repo));
 }
 
 // The management backend needs neither the session cookie nor the dashboard's placeholder key.

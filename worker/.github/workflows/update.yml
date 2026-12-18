@@ -1,0 +1,41 @@
+name: update sub2api
+
+# Brings this copy of sub2api up to the newest version: press "Run workflow" here, or "Update now"
+# in the dashboard. It copies sub2api's newest files over this repository's, keeps your Worker and
+# R2 bucket names, and pushes to main, which Cloudflare then deploys. Your own edits to sub2api's
+# files are replaced; files you added stay. Workflow files are left alone.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-sub2api
+  cancel-in-progress: false
+
+jobs:
+  update:
+    # sub2api itself updates by merging, not with this workflow.
+    if: github.repository != 'PlaygrndLabs/sub2api'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Copy the newest sub2api
+        run: |
+          set -eu
+          git fetch --depth 1 https://github.com/PlaygrndLabs/sub2api main
+          git show HEAD:wrangler.jsonc > "$RUNNER_TEMP/wrangler.before"
+          git archive --format=tar FETCH_HEAD:worker | tar -x --exclude=.github/workflows
+          node scripts/keep-names.mjs "$RUNNER_TEMP/wrangler.before" wrangler.jsonc
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Already up to date."
+            exit 0
+          fi
+          version=$(node -p "require('./package.json').version")
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "chore: update sub2api to v$version"
+          git push origin HEAD:main
+          echo "::notice::Updated to sub2api v$version. Cloudflare deploys it from main in a few minutes."
