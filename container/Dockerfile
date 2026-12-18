@@ -25,7 +25,9 @@ FROM debian:trixie-slim
 # PANEL_SHA256, to freeze it.
 ARG PANEL_VERSION=latest
 ARG PANEL_SHA256=""
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl tzdata \
+# upgrade applies Debian security fixes that came out after the base image was built.
+RUN apt-get update && apt-get upgrade -y \
+  && apt-get install -y --no-install-recommends ca-certificates curl tzdata \
   && rm -rf /var/lib/apt/lists/*
 RUN set -eu; base=https://github.com/router-for-me/Cli-Proxy-API-Management-Center/releases; \
   if [ "${PANEL_VERSION}" = latest ]; then url="$base/latest/download/management.html"; \
