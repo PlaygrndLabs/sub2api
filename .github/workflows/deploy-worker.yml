@@ -50,6 +50,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+          check-latest: true
           cache: npm
           cache-dependency-path: worker/package-lock.json
       # Installed and deployed from worker/, as the Deploy button does, so the build step finds its script.
