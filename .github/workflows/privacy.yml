@@ -18,6 +18,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+          check-latest: true
       - name: Check commits and pull request text
         env:
           # One term per line; set as a repository secret so the list stays out of the repo.
