@@ -11,6 +11,11 @@ RUN set -eu; repo=https://github.com/router-for-me/CLIProxyAPI.git; tag="${CPA_V
   git init -q . && git remote add origin "$repo" \
   && git fetch -q --depth 1 origin tag "$tag" && git checkout -q "$tag" \
   && printf '%s' "$tag" > /tmp/cpa-version
+# Libraries that CPA's release still requires at a version with known vulnerabilities (govulncheck,
+# 2026-12-18). Each is moved to its latest release before the build; set GO_PATCHES="" to build
+# CPA's own versions.
+ARG GO_PATCHES="golang.org/x/net github.com/pion/dtls/v3 github.com/klauspost/compress github.com/andybalholm/brotli"
+RUN set -eu; for module in ${GO_PATCHES}; do go get "$module@latest"; done
 RUN CGO_ENABLED=1 GOOS=linux go build -buildvcs=false \
   -ldflags="-s -w -X 'main.Version=$(cat /tmp/cpa-version)' -X 'main.Commit=$(git rev-parse HEAD)'" \
   -o /out/CLIProxyAPI ./cmd/server/
@@ -20,7 +25,9 @@ FROM debian:trixie-slim
 # PANEL_SHA256, to freeze it.
 ARG PANEL_VERSION=latest
 ARG PANEL_SHA256=""
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl tzdata \
+# upgrade applies Debian security fixes that came out after the base image was built.
+RUN apt-get update && apt-get upgrade -y \
+  && apt-get install -y --no-install-recommends ca-certificates curl tzdata \
   && rm -rf /var/lib/apt/lists/*
 RUN set -eu; base=https://github.com/router-for-me/Cli-Proxy-API-Management-Center/releases; \
   if [ "${PANEL_VERSION}" = latest ]; then url="$base/latest/download/management.html"; \
