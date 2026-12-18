@@ -1,6 +1,6 @@
 {
   "name": "sub2api-worker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "sub2api (beta) for the Cloudflare Workers Free plan: a TypeScript gateway that needs no container.",
   "license": "MIT",
   "private": true,

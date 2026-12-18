@@ -6,4 +6,6 @@ export interface Env {
   readonly LOGIN_LIMIT: RateLimit;
   readonly MANAGEMENT_KEY?: string;
   readonly DASHBOARD_PASSWORD?: string;
+  // Set by scripts/deploy-config.mjs: the install's own GitHub repository ("owner/name").
+  readonly SUB2API_REPO?: string;
 }

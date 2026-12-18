@@ -4,6 +4,7 @@
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
+import { githubRepo } from "./build-info.mjs";
 
 const version = process.env.PANEL_VERSION || "latest";
 const expected = (process.env.PANEL_SHA256 ?? "").trim().toLowerCase();
@@ -20,4 +21,7 @@ if (expected !== "" && sha256 !== expected) throw new Error(`The dashboard's SHA
 const target = new URL("../public/", import.meta.url);
 await mkdir(target, { recursive: true });
 await writeFile(new URL("management.html", target), bytes);
-console.log(`Dashboard ${version} saved (${html.length} bytes, sha256 ${sha256})`);
+// The install's own GitHub repository, for the dashboard's update button (scripts/build-info.mjs).
+const repo = githubRepo();
+await writeFile(new URL("build-info.json", target), `${JSON.stringify({ repo })}\n`);
+console.log(`Dashboard ${version} saved (${html.length} bytes, sha256 ${sha256}); repository ${repo ?? "unknown"}`);

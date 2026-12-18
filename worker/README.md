@@ -73,14 +73,16 @@ The management API sits behind the sign-in cookie, so this install needs no mana
 
 ## Update
 
-The dashboard shows a note when a new sub2api version is out. A Deploy-button copy holds only this folder and redeploys when its `main` branch changes. To update:
+The dashboard's corner shows your sub2api version. When a new one is out, press **Update now** there, then **Run workflow** on GitHub, as in the [main README](https://github.com/PlaygrndLabs/sub2api#update).
+
+A Deploy-button copy holds only this folder. To update it by hand:
 
 ```bash
 git pull --no-rebase --allow-unrelated-histories -X subtree=worker -X theirs https://github.com/PlaygrndLabs/sub2api main
 git push
 ```
 
-`-X theirs` takes the new version where git can't merge, so if you renamed the Worker, check `name` in `wrangler.jsonc` before you push. Logins and config survive updates. In a full clone, use the steps in the [main README](../README.md#update).
+`-X theirs` takes the new version where git can't merge, so if you renamed the Worker, check `name` in `wrangler.jsonc` before you push. Logins and config survive updates. In a full clone, use the steps in the main README.
 
 ## Deploying from GitHub
 

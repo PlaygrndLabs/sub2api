@@ -52,6 +52,7 @@ export class Cpa extends Container<Env> {
         keyGuard: this.keyGuard,
         loginLimiter: this.env.LOGIN_LIMIT,
         latestVersion: () => this.latest.get(),
+        repo: this.env.SUB2API_REPO ?? null,
       },
       (forwarded) => this.containerFetch(forwarded),
     );

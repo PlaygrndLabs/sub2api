@@ -313,15 +313,19 @@ describe("handle", () => {
     const page: Forward = async () => new Response("<html><head></head><body></body></html>", { headers: { "content-type": "text/html" } });
     const open = async (latest: string | null) => (await handle(at("/management.html", { headers: { cookie: await sessionCookie() } }), { ...config, latestVersion: async () => latest }, page)).text();
     expect(await open("999.0.0")).toContain('"next":"999.0.0"');
-    expect(await open("0.0.1")).not.toContain("sub2api-update-dismissed");
-    expect(await open(null)).not.toContain("sub2api-update-dismissed");
+    expect(await open("0.0.1")).toContain('"next":null');
+    expect(await open(null)).toContain('"next":null');
   });
 
   it("never looks up or shows the version before sign-in", async () => {
     let lookups = 0;
     const watching = { ...config, latestVersion: async () => (lookups++, "999.0.0") };
     const { forward } = recorder();
-    for (const path of ["/", "/login", "/management.html"]) expect(await (await handle(at(path), watching, forward)).text()).not.toContain("999.0.0");
+    for (const path of ["/", "/login", "/management.html"]) {
+      const text = await (await handle(at(path), watching, forward)).text();
+      expect(text).not.toContain("999.0.0");
+      expect(text).not.toContain("sub2api-badge");
+    }
     expect(lookups).toBe(0);
   });
 

@@ -6,9 +6,11 @@ export const VERSION: string = packageJson.version;
 
 // The newest version is read from main, not from GitHub's API, which limits unsigned calls per IP.
 export const LATEST_URL = "https://raw.githubusercontent.com/PlaygrndLabs/sub2api/main/worker/package.json";
+export const UPSTREAM_REPO = "PlaygrndLabs/sub2api";
+export const UPSTREAM_URL = `https://github.com/${UPSTREAM_REPO}`;
 export const UPDATE_GUIDE = {
-  container: "https://github.com/PlaygrndLabs/sub2api#update",
-  worker: "https://github.com/PlaygrndLabs/sub2api/blob/main/worker/README.md#update",
+  container: `${UPSTREAM_URL}#update`,
+  worker: `${UPSTREAM_URL}/blob/main/worker/README.md#update`,
 } as const;
 
 const PATTERN = /^(\d{1,6})\.(\d{1,6})\.(\d{1,6})$/;
@@ -70,6 +72,11 @@ export class LatestVersion {
     const version = typeof body === "object" && body !== null && "version" in body ? body.version : null;
     return validVersion(version) ? version : null;
   }
+}
+
+// A GitHub "owner/name", as the build found it for the install's own repository.
+export function validRepo(text: unknown): text is string {
+  return typeof text === "string" && /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/.test(text) && !/\/\.\.?$/.test(text);
 }
 
 // The newer version when an install should update, else null.
