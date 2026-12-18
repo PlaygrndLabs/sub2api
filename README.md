@@ -76,7 +76,7 @@ A Durable Object in front of the container checks API keys and the dashboard pas
 
 The dashboard shows your sub2api version at the bottom left. When a new one is out, press **Update now** there, then **Run workflow** on GitHub. The workflow copies the new files into your repository, keeps your Worker and bucket names, and Cloudflare redeploys from `main`. It replaces edits you made to sub2api's own files.
 
-Copies made before v1.1.0 have no workflow yet: update once by hand:
+Or update by hand, which copies made before v1.1.0 need once:
 
 ```bash
 git pull --no-rebase --allow-unrelated-histories -X theirs https://github.com/PlaygrndLabs/sub2api main
