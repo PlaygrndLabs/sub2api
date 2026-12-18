@@ -12,7 +12,7 @@
     "build": "node scripts/fetch-panel.mjs"
   },
   "devDependencies": {
-    "wrangler": "4.162.0"
+    "wrangler": "4.176.0"
   },
   "cloudflare": {
     "bindings": {
